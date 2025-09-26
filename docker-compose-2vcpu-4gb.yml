@@ -1,0 +1,72 @@
+services:
+  nominatim:
+    image: mediagis/nominatim:5.1
+    container_name: nominatim-reverse-geocoding
+    ports:
+      - "8080:8080"
+    environment:
+      # Data source - Germany OSM extract
+      PBF_URL: "https://download.geofabrik.de/europe/germany-latest.osm.pbf"
+
+      # Optimization for reverse geocoding only
+      REVERSE_ONLY: "true"
+
+      # Import style - 'address' is sufficient for reverse geocoding and uses less resources than 'full'
+      IMPORT_STYLE: "address"
+
+      # Freeze database to save space and resources (no dynamic updates needed)
+      FREEZE: "true"
+
+      # Disable updates since you don't need real-time data
+      UPDATE_MODE: "none"
+
+      # Skip Wikipedia importance dumps to save resources (not critical for reverse geocoding)
+      IMPORT_WIKIPEDIA: "false"
+
+      # Skip postcode imports for other countries
+      IMPORT_US_POSTCODES: "false"
+      IMPORT_GB_POSTCODES: "false"
+      IMPORT_TIGER_ADDRESSES: "false"
+
+      # PostgreSQL tuning for 4GB RAM system
+      POSTGRES_SHARED_BUFFERS: "512MB"
+      POSTGRES_MAINTENANCE_WORK_MEM: "1GB"
+      POSTGRES_AUTOVACUUM_WORK_MEM: "256MB"
+      POSTGRES_WORK_MEM: "32MB"
+      POSTGRES_EFFECTIVE_CACHE_SIZE: "2GB"
+      POSTGRES_MAX_CONNECTIONS: "50"
+
+      # Use 2 threads for 2 vCPU system
+      THREADS: "2"
+
+      # 2 Gunicorn workers for better performance
+      GUNICORN_WORKERS: "2"
+
+      # Database password
+      NOMINATIM_PASSWORD: "qaIACxO6wMR3"
+
+    volumes:
+      # Persistent data storage
+      - nominatim-data:/var/lib/postgresql/16/main
+      - nominatim-flatnode:/nominatim/flatnode
+
+    # Shared memory for 4GB RAM system
+    shm_size: "1g"
+
+    # Resource limits for 2 vCPU, 4GB RAM system
+    deploy:
+      resources:
+        limits:
+          memory: 3.5G
+          cpus: "2.0"
+        reservations:
+          memory: 2G
+          cpus: "1.0"
+
+    restart: unless-stopped
+
+volumes:
+  nominatim-data:
+    driver: local
+  nominatim-flatnode:
+    driver: local

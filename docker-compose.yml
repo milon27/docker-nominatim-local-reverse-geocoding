@@ -1,0 +1,72 @@
+services:
+  nominatim:
+    image: mediagis/nominatim:5.1
+    container_name: nominatim-reverse-geocoding
+    ports:
+      - "8080:8080"
+    environment:
+      # Data source - Germany OSM extract
+      PBF_URL: "https://download.geofabrik.de/europe/germany-latest.osm.pbf"
+
+      # Optimization for reverse geocoding only
+      REVERSE_ONLY: "true"
+
+      # Import style - 'address' is sufficient for reverse geocoding and uses less resources than 'full'
+      IMPORT_STYLE: "address"
+
+      # Freeze database to save space and resources (no dynamic updates needed)
+      FREEZE: "true"
+
+      # Disable updates since you don't need real-time data
+      UPDATE_MODE: "none"
+
+      # Skip Wikipedia importance dumps to save resources (not critical for reverse geocoding)
+      IMPORT_WIKIPEDIA: "false"
+
+      # Skip postcode imports for other countries
+      IMPORT_US_POSTCODES: "false"
+      IMPORT_GB_POSTCODES: "false"
+      IMPORT_TIGER_ADDRESSES: "false"
+
+      # PostgreSQL tuning for 2GB RAM system
+      POSTGRES_SHARED_BUFFERS: "256MB"
+      POSTGRES_MAINTENANCE_WORK_MEM: "512MB"
+      POSTGRES_AUTOVACUUM_WORK_MEM: "128MB"
+      POSTGRES_WORK_MEM: "16MB"
+      POSTGRES_EFFECTIVE_CACHE_SIZE: "1GB"
+      POSTGRES_MAX_CONNECTIONS: "20"
+
+      # Use single thread for 1 vCPU system
+      THREADS: "1"
+
+      # Single Gunicorn worker for memory optimization
+      GUNICORN_WORKERS: "1"
+
+      # Database password
+      NOMINATIM_PASSWORD: "qaIACxO6wMR3"
+
+    volumes:
+      # Persistent data storage
+      - nominatim-data:/var/lib/postgresql/16/main
+      - nominatim-flatnode:/nominatim/flatnode
+
+    # Shared memory for 2GB RAM system - conservative setting
+    shm_size: "512m"
+
+    # Resource limits for 1 vCPU, 2GB RAM system
+    deploy:
+      resources:
+        limits:
+          memory: 1.8G
+          cpus: "1.0"
+        reservations:
+          memory: 1G
+          cpus: "0.5"
+
+    restart: unless-stopped
+
+volumes:
+  nominatim-data:
+    driver: local
+  nominatim-flatnode:
+    driver: local
